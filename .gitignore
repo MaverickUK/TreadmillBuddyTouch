@@ -1,0 +1,13 @@
+# build output
+build/
+build-sim/
+build-cmake.log
+
+# fetched by build.sh
+external/
+
+# copy of the device's files, includes Wi-Fi credentials
+device-backup/
+
+__pycache__/
+*.pyc

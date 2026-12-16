@@ -1,0 +1,14 @@
+; OOK transmitter for the STX882 DATA pin.
+;
+; Each 32-bit FIFO word is one mark or space: bit 0 is the pin level, bits 1-31
+; the duration in state machine cycles minus 3. With the SM clocked at 1MHz the
+; durations are microseconds. After the last word the SM stalls on `out` and
+; the pin holds its final (low) level.
+
+.program rf_tx
+.wrap_target
+    out pins, 1
+    out x, 31
+hold:
+    jmp x-- hold
+.wrap
