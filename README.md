@@ -4,7 +4,7 @@ Native C++ firmware for the **Pimoroni Presto** (RP2350B, 480×480 touchscreen).
 
 - **Programmes:** six patterns: Wander, Rolling Hills, Pyramid, Intervals, Steady and Ramp Up. You can also save your own programmes.
 - **Editor:** set the duration, block length and speed range, or shuffle. Tap any bar to change that segment, and open the sheet to split, duplicate, delete or resize it.
-- **Walking:** a large speed readout, a "next change" card with a countdown and chime, and a profile strip.
+- **Walking:** a large speed readout, a "next change" card with a countdown, an optional chime (off by default), and a profile strip.
   - Use −/+ to nudge the speed.
   - When you pause, the belt stops. When you resume, it ramps back to your speed.
   - While paused you can edit the rest of the plan.

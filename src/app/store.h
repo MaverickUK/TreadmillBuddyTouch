@@ -22,7 +22,7 @@ struct Settings {
   uint8_t max_dk = 60;
   // alerts
   uint8_t countdown_s = 5;
-  uint8_t chime = 1;
+  uint8_t chime = 0;           // off by default; the Test tab still sounds the buzzer
   uint8_t led_mode = 1;        // 0 off, 1 speed colour
   uint8_t led_level = 40;      // percent
   // goals
