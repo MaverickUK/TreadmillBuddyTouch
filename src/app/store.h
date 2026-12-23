@@ -26,7 +26,7 @@ struct Settings {
   uint8_t led_mode = 1;        // 0 off, 1 speed colour
   uint8_t led_level = 40;      // percent
   // goals
-  uint16_t goal_m = 8000;      // about 5 miles
+  uint16_t goal_m = 7000;
   uint8_t weight_kg = 75;
   // display
   uint8_t brightness = 90;

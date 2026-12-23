@@ -160,7 +160,7 @@ alignas(4) static uint8_t blob_buf[BLOB_BYTES];
 // Settings saved by an older firmware get this release's changed defaults.
 static void migrate(uint32_t loaded_size) {
   if (loaded_size <= SETTINGS_SIZE_2_1) {
-    g_settings.goal_m = Settings().goal_m;  // 2.2: daily goal 3 km -> 8 km (about 5 miles)
+    g_settings.goal_m = Settings().goal_m;  // 2.2: daily goal 3 km -> 7 km
     settings_touch();
   }
 }

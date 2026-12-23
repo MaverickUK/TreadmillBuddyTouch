@@ -9,7 +9,7 @@ Native C++ firmware for the **Pimoroni Presto** (RP2350B, 480×480 touchscreen).
   - To change a later segment without stopping, tap its bar on the profile strip (or tap the "next change" card), then use −/+. Tap the card or the current bar when you're done; the choice also lets go after 8 s.
   - When you pause, the belt stops. When you resume, it ramps back to your speed.
   - While paused you can edit the rest of the plan.
-- **History:** every walk of 30 s or longer is logged to flash. You can view it as a week, month (heatmap) or year, with a daily distance goal (8 km by default, about 5 miles) and a streak.
+- **History:** every walk of 30 s or longer is logged to flash. You can view it as a week, month (heatmap) or year, with a daily distance goal (7 km by default) and a streak.
 - **Home:** the goal ring fills blue, turns green at 100%, and then each extra goal's worth laps over it in gold, then orange.
 - **Settings:** speed step, start speed, start delay, RF repeats and tap gap, chime, tap sound, rear-LED mode, goal, weight (for kcal), brightness, idle dimming and screen off.
   - **Tap sound:** a short click when you press a control (on by default).
