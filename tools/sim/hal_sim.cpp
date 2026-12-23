@@ -51,6 +51,7 @@ void leds_each(const uint32_t *rgb, int n) {
 }
 void tone(uint16_t hz, uint16_t) { if (hz) sim::tones++; }
 void tone_update() {}
+void click(uint16_t, uint16_t, uint8_t) { sim::tones++; }
 
 // Scripted Wi-Fi: joins in 1.5 s, gets the time 1 s later (or fails with
 // sim::net_fail); a scan takes 1.2 s and finds a fixed list.

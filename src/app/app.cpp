@@ -17,6 +17,11 @@ using namespace gfx;
 namespace {
 
 Screen screen = Screen::Home;
+
+// Touch click: a few cycles of a low-ish tone at a gentle drive level.
+constexpr uint16_t TAP_HZ = 1200;
+constexpr uint16_t TAP_US = 1000;
+constexpr uint8_t TAP_DUTY = 10;
 char toast_msg[64];
 uint32_t toast_until = 0;
 uint32_t last_frame = 0;
@@ -215,5 +220,5 @@ void app_frame(uint32_t now) {
   }
   draw_toast(now);
   // Audible feedback for a press on a control (read every frame so it clears)
-  if (ui::take_press_sound() && g_settings.tap_sound) hal::tone(2700, 12);
+  if (ui::take_press_sound() && g_settings.tap_sound) hal::click(TAP_HZ, TAP_US, TAP_DUTY);
 }

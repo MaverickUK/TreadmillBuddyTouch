@@ -220,9 +220,11 @@ Note notes[16];
 int note_head = 0, note_len = 0;
 uint32_t note_end = 0;
 bool note_playing = false;
+volatile bool clicking = false;
 uint buzz_slice;
 
-void buzz(uint16_t hz) {
+// duty: percent of each cycle the piezo is driven; 50 is loudest, lower is quieter
+void buzz(uint16_t hz, uint8_t duty = 50) {
   if (!hz) {
     pwm_set_gpio_level(PRESTO_BUZZER, 0);
     return;
@@ -234,7 +236,15 @@ void buzz(uint16_t hz) {
   uint32_t wrap = (uint32_t)(sys / (div * hz)) - 1;
   if (wrap > 65535) wrap = 65535;
   pwm_set_wrap(buzz_slice, wrap);
-  pwm_set_gpio_level(PRESTO_BUZZER, wrap / 2);
+  pwm_set_gpio_level(PRESTO_BUZZER, wrap * duty / 100);
+}
+
+int64_t click_end(alarm_id_t, void *) {
+  if (clicking) {  // a note may have taken the buzzer over meanwhile
+    clicking = false;
+    pwm_set_gpio_level(PRESTO_BUZZER, 0);
+  }
+  return 0;
 }
 
 void buzzer_init() {
@@ -253,6 +263,13 @@ void tone(uint16_t hz, uint16_t ms) {
   note_len++;
 }
 
+void click(uint16_t hz, uint16_t us, uint8_t duty) {
+  if (note_playing || note_len || clicking) return;  // never cut into a chime
+  clicking = true;
+  buzz(hz, duty);
+  if (add_alarm_in_us(us, click_end, nullptr, true) <= 0) click_end(0, nullptr);
+}
+
 void tone_update() {
   uint32_t now = millis();
   if (note_playing && (int32_t)(now - note_end) < 0) return;
@@ -263,6 +280,7 @@ void tone_update() {
   Note n = notes[note_head];
   note_head = (note_head + 1) % 16;
   note_len--;
+  clicking = false;
   buzz(n.hz);
   note_end = now + n.ms;
   note_playing = true;

@@ -41,6 +41,9 @@ void leds(uint8_t r, uint8_t g, uint8_t b);   // all 7 rear LEDs
 void leds_each(const uint32_t *rgb, int n);   // per LED, 0xRRGGBB, n <= 7
 void tone(uint16_t hz, uint16_t ms);            // piezo, non-blocking
 void tone_update();                             // call every frame
+// A short tick for touch feedback, timed in microseconds by a hardware alarm
+// (tones only change once a frame). duty is the drive level, 1-50 %.
+void click(uint16_t hz, uint16_t us, uint8_t duty);
 
 // --- Wi-Fi (CYW43439), used only to set the clock over NTP -----------------------------
 // net_sync() powers the radio up if needed, joins the network, gets an address,

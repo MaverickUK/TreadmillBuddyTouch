@@ -8,6 +8,7 @@
 //   tap X Y         simulate a tap      down X Y / up   press and release
 //   stat            screen, render time, display-list size
 //   rf start|stop|up|down   send one remote press
+//   click [HZ US DUTY]      play the touch click with these values
 //   settime EPOCH   set the clock (UTC, seconds since 1970)
 //   wifi SSIDHEX PASSHEX   save Wi-Fi details (hex-encoded UTF-8) and sync now
 //   net             Wi-Fi / clock sync status (never prints the password)
@@ -114,6 +115,12 @@ void handle(char *s) {
            app_screen_name(), fps, (unsigned long)renders, (unsigned long)st.render_us, st.ops, st.max_ops, st.text_bytes,
            st.overflow, (int)g_session.state, g_treadmill.speed(), g_treadmill.target(),
            (unsigned long)g_treadmill.presses_sent());
+  } else if (!strcmp(cmd, "click")) {
+    // click HZ US DUTY - audition the touch click without reflashing
+    char *a = strtok(nullptr, " "), *b = strtok(nullptr, " "), *c = strtok(nullptr, " ");
+    int hz = a ? atoi(a) : 1200, us = b ? atoi(b) : 1000, duty = c ? atoi(c) : 10;
+    hal::click((uint16_t)hz, (uint16_t)us, (uint8_t)duty);
+    printf("click %d Hz %d us %d%%\n", hz, us, duty);
   } else if (!strcmp(cmd, "rf")) {
     char *a = strtok(nullptr, " ");
     if (!a) return;
