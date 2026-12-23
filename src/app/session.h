@@ -39,6 +39,8 @@ void session_pause();
 void session_resume();
 void session_end();             // finish early and save
 void session_nudge(int delta_dk);
+// Change the planned speed of a segment still to come (the current one is nudged).
+void session_set_segment_speed(int seg, int dk);
 void session_keep_speed();      // "Stay at x" on the warning
 void session_change_now();      // apply the next speed early
 void session_recover_checkpoint();  // on boot: log a walk interrupted by power loss

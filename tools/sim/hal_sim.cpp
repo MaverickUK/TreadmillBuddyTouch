@@ -13,6 +13,7 @@ uint8_t flash[hal::STORE_SIZE];
 uint8_t led_r, led_g, led_b, backlight_pct;
 int64_t net_time = 0;
 hal::NetError net_fail = hal::NetError::None;
+int tones = 0;
 }  // namespace sim
 
 namespace hal {
@@ -48,7 +49,7 @@ void leds(uint8_t r, uint8_t g, uint8_t b) { sim::led_r = r; sim::led_g = g; sim
 void leds_each(const uint32_t *rgb, int n) {
   if (n > 0) { sim::led_r = rgb[0] >> 16; sim::led_g = rgb[0] >> 8; sim::led_b = rgb[0]; }
 }
-void tone(uint16_t, uint16_t) {}
+void tone(uint16_t hz, uint16_t) { if (hz) sim::tones++; }
 void tone_update() {}
 
 // Scripted Wi-Fi: joins in 1.5 s, gets the time 1 s later (or fails with

@@ -18,6 +18,9 @@ bool repeat(const Rect &r);    // tap, then auto-repeat while held
 bool touching();
 void consume();                // ignore the current touch until the finger lifts
 uint32_t idle_ms();            // time since the last touch
+// True once when a touch has just landed on a control (or a held stepper has
+// repeated): the app plays a click for it.
+bool take_press_sound();
 
 // --- widgets -------------------------------------------------------------------
 using gfx::Color;

@@ -53,6 +53,9 @@ const char *fmt_dk(int dk);                  // "3.5"
 const char *fmt_km(float metres);            // "2.41"
 const char *fmt_mmss(int secs);              // "18:18" or "1:05:00"
 const char *fmt_duration(uint32_t secs);     // "41 min" / "6h 06m"
+const char *fmt_hm(int hour, int minute);    // 12-hour clock: "9:54pm"
+int hour12(int hour);                        // 0..23 -> 12, 1..11, 12, 1..11
+const char *ampm(int hour);                  // "am" / "pm"
 int32_t today();                             // days since 1970, local
 
 struct ProfileStyle {
@@ -62,6 +65,7 @@ struct ProfileStyle {
   int radius = 4;
   int past = -1;            // segments before this drawn grey
   int highlight = -1;       // outlined segment
+  int select = -1;          // picked segment: accent outline and its speed above
   int dim_except = -1;      // if >=0 every other bar drawn faded
   bool future_faded = false;
   bool labels = false;

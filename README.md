@@ -6,10 +6,15 @@ Native C++ firmware for the **Pimoroni Presto** (RP2350B, 480×480 touchscreen).
 - **Editor:** set the duration, block length and speed range, or shuffle. Tap any bar to change that segment, and open the sheet to split, duplicate, delete or resize it.
 - **Walking:** a large speed readout, a "next change" card with a countdown, an optional chime (off by default), and a profile strip.
   - Use −/+ to nudge the speed.
+  - To change a later segment without stopping, tap its bar on the profile strip (or tap the "next change" card), then use −/+. Tap the card or the current bar when you're done; the choice also lets go after 8 s.
   - When you pause, the belt stops. When you resume, it ramps back to your speed.
   - While paused you can edit the rest of the plan.
-- **History:** every walk of 30 s or longer is logged to flash. You can view it as a week, month (heatmap) or year, with a daily distance goal and a streak.
-- **Settings:** speed step, start speed, start delay, RF repeats and tap gap, chime, rear-LED mode, goal, weight (for kcal), brightness and idle dimming.
+- **History:** every walk of 30 s or longer is logged to flash. You can view it as a week, month (heatmap) or year, with a daily distance goal (8 km by default, about 5 miles) and a streak.
+- **Home:** the goal ring fills blue, turns green at 100%, and then each extra goal's worth laps over it in gold, then orange.
+- **Settings:** speed step, start speed, start delay, RF repeats and tap gap, chime, tap sound, rear-LED mode, goal, weight (for kcal), brightness, idle dimming and screen off.
+  - **Tap sound:** a short click when you press a control (on by default).
+  - **Off when idle:** the backlight switches fully off after this long without a touch (15 min by default), but only when no walk is in progress. A paused walk only dims. The touch that wakes the screen doesn't press anything.
+- **Clock:** times are shown in 12-hour format.
 - **Power cuts:** a checkpoint is written to flash every minute. If power is lost mid-walk, the session is still saved.
 
 Speed is **open-loop**: the remote has no feedback, so the firmware tracks speed by counting presses, as the original does. If the treadmill and the screen disagree, press Pause and then Resume, which re-syncs from a stop.

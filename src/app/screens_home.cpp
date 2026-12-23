@@ -1,4 +1,5 @@
 // Home, clock setting and programme picker screens.
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -56,7 +57,13 @@ void draw_clock_set(uint32_t now) {
 
   DateTime t = split_time(g_clock_edit);
   textf(240, 168, F_G34, C::TEXT, CENTER, "%s %d %s %d", weekday_short(t.weekday), t.day, month_short(t.month), t.year);
-  textf(240, 248, F_G64, C::ACCENT, CENTER, "%02d:%02d", t.hour, t.minute);
+  // The big digits font has numbers only, so am/pm goes alongside in Inter.
+  char hm[8];
+  snprintf(hm, sizeof hm, "%d:%02d", hour12(t.hour), t.minute);
+  int hw = text_width(F_G64, hm), aw = text_width(F_I22B, ampm(t.hour));
+  int hx = 240 - (hw + 8 + aw) / 2;
+  text(hx, 248, F_G64, C::ACCENT, hm);
+  text(hx + hw + 8, 248, F_I22B, C::ACCENT, ampm(t.hour));
 
   static const char *const labels[3] = {"DAY", "HOUR", "MINUTE"};
   static const int64_t steps[3] = {86400, 3600, 60};
@@ -89,7 +96,7 @@ void draw_home(uint32_t) {
   int64_t now_e = local_now();
   DateTime t = split_time(now_e);
   textf(20, 36, F_I15M, C::MUTED, LEFT, "%s %d %s", weekday_short(t.weekday), t.day, month_short(t.month));
-  textf(460, 36, F_I15S, C::TEXT, RIGHT, "%02d:%02d", t.hour, t.minute);
+  text(460, 36, F_I15S, C::TEXT, fmt_hm(t.hour, t.minute), RIGHT);
 
   // Today card
   rrect(20, 54, 440, 208, 20, C::SURFACE);
@@ -98,8 +105,24 @@ void draw_home(uint32_t) {
   float goal = g_settings.goal_m ? g_settings.goal_m : 1;
   float pct = td.dist_m / goal;
   const float cx = 96, cy = 130;
+  // Goal ring: blue up to the goal, a full green ring at 100%, then each extra
+  // goal's worth laps over the top in a new colour (gold, then orange).
+  static const Color LAPS[] = {C::GO, C::WARN, C::STREAK};
   arc(cx, cy, 52, 12, 0, 360, C::SURFACE2);
-  if (pct > 0) arc(cx, cy, 52, 12, 0, pct >= 1 ? 360 : 360 * pct, pct >= 1 ? C::GO : C::ACCENT);
+  if (pct < 1) {
+    if (pct > 0) arc(cx, cy, 52, 12, 0, 360 * pct, C::ACCENT);
+  } else {
+    int lap = (int)pct;               // full goals walked, >= 1
+    float extra = pct - lap;
+    int n = sizeof LAPS / sizeof LAPS[0];
+    arc(cx, cy, 52, 12, 0, 360, LAPS[(lap - 1) % n]);
+    if (extra > 0.005f) {
+      // a dark sliver under the lap's leading cap keeps its end readable
+      float a = 360 * extra * 0.0174533f;
+      circle(cx + 52 * sinf(a) + 2.5f * cosf(a), cy - 52 * cosf(a) + 2.5f * sinf(a), 6.5f, C::SURFACE);
+      arc(cx, cy, 52, 12, 0, 360 * extra, LAPS[lap % n]);
+    }
+  }
   textf(cx, 137, F_G28, C::TEXT, CENTER, "%d%%", (int)(pct * 100 + 0.5f));
   if (g_settings.goal_m % 1000 == 0) textf(cx, 156, F_I12M, C::MUTED, CENTER, "of %d km goal", g_settings.goal_m / 1000);
   else textf(cx, 156, F_I12M, C::MUTED, CENTER, "of %d.%d km goal", g_settings.goal_m / 1000, g_settings.goal_m % 1000 / 100);

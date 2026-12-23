@@ -26,7 +26,7 @@ struct Settings {
   uint8_t led_mode = 1;        // 0 off, 1 speed colour
   uint8_t led_level = 40;      // percent
   // goals
-  uint16_t goal_m = 3000;
+  uint16_t goal_m = 8000;      // about 5 miles
   uint8_t weight_kg = 75;
   // display
   uint8_t brightness = 90;
@@ -46,7 +46,13 @@ struct Settings {
   char wifi_ssid[33] = {0};
   char wifi_pass[64] = {0};    // kept only in the Presto's own flash
   uint8_t _pad4[3] = {0, 0, 0};
+  // --- added in 2.2 ---
+  uint8_t off_min = 15;        // screen fully off after this long idle with no walk; 0 = never
+  uint8_t tap_sound = 1;       // click when an on-screen control is pressed
+  uint8_t _pad5[2] = {0, 0};
 };
+// Settings saved by firmware before 2.2 end here (see settings_load's migration).
+constexpr uint32_t SETTINGS_SIZE_2_1 = 892;
 
 struct SessionRecord {
   uint16_t magic;

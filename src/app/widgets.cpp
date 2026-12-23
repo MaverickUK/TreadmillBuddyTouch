@@ -44,6 +44,15 @@ const char *fmt_duration(uint32_t s) {
   return b;
 }
 
+int hour12(int hour) { return hour % 12 == 0 ? 12 : hour % 12; }
+const char *ampm(int hour) { return hour < 12 ? "am" : "pm"; }
+
+const char *fmt_hm(int hour, int minute) {
+  char *b = buf();
+  snprintf(b, 24, "%d:%02d%s", hour12(hour), minute, ampm(hour));
+  return b;
+}
+
 int32_t today() {
   int64_t t = local_now();
   return (int32_t)(t / 86400);
@@ -72,13 +81,17 @@ void draw_profile(const Programme &p, int x, int bottom, int w, int hmax, const 
     Color c = speed_color(dk);
     uint8_t alpha = 255;
     if (i < s.past) c = C::PAST;
-    if (s.future_faded && i > s.highlight) alpha = 140;
+    if (s.future_faded && i > s.highlight && i != s.select) alpha = 140;
     if (s.dim_except >= 0 && i != s.dim_except) alpha = 90;
     int r = s.radius;
     if (r * 2 > bw) r = bw / 2;
     rrect(bx, bottom - h, bw, h, r, c, alpha);
     if (i == s.highlight || i == s.dim_except) {
       rrect_stroke(bx - 3, bottom - h - 3, bw + 6, h + 6, r + 3, s.labels ? 2.5f : 2.0f, C::WHITE);
+    }
+    if (i == s.select) {
+      rrect_stroke(bx - 3, bottom - h - 3, bw + 6, h + 6, r + 3, 2.5f, C::ACCENT);
+      text(bx + bw / 2, bottom - h - 9, F_G13, C::ACCENT, fmt_dk(dk), CENTER);
     }
     if (s.labels && bw >= 22) {
       bool sel = i == s.highlight;

@@ -123,8 +123,15 @@ int main(int argc, char **argv) {
   shot("05_starting");
   run(8000);
   shot("05b_running");
+  // pick a later segment on the strip and raise its planned speed
+  tap(400, 240);
+  tap(412, 406);
+  tap(412, 406);
+  shot("05c_walk_pick_segment");
+  run(9000);  // the pick lets go after 8 s without a touch
+  shot("05d_walk_pick_released");
   // jump to just before the first segment boundary
-  run(5 * 60 * 1000 - 9000);
+  run(5 * 60 * 1000 - 18000);
   shot("06_countdown");
   tap(128, 428);  // stay
   run(3000);
@@ -135,6 +142,19 @@ int main(int argc, char **argv) {
   shot("08_complete");
   tap(352, 426);  // done
   shot("01b_home_after");
+  {
+    // a long walk later today takes the goal ring past 100%
+    SessionRecord r{};
+    r.start = (uint32_t)(local_now() - 3600);
+    r.dist_m = 8200;
+    r.dur_s = 2 * 3600;
+    r.avg_dk = 41;
+    strcpy(r.name, "Steady");
+    log_append(r);
+    history_load();
+    run(100);
+    shot("01c_home_over_goal");
+  }
   tap(240, 414);  // history
   shot("09_week");
   tap(350, 42);   // month
@@ -193,6 +213,32 @@ int main(int argc, char **argv) {
   shot("18_clock_wifi_failed");
   sim::net_fail = hal::NetError::None;
 
+  // --- idle: dim, then the screen fully off; a waking tap presses nothing ---
+  int bad = 0;
+  {
+    local_set(target);
+    app_go(Screen::Home);
+    run(100);
+    int tones0 = sim::tones;
+    tap(390, 414);  // Settings tile
+    if (app_screen() != Screen::Settings || sim::tones == tones0) {
+      printf("  ! tap sound: screen=%s tones=%d\n", app_screen_name(), sim::tones - tones0);
+      bad++;
+    }
+    tap(44, 42);    // back to Home
+    run(6 * 60 * 1000);
+    uint8_t dim = sim::backlight_pct;
+    run(10 * 60 * 1000);
+    uint8_t off = sim::backlight_pct;
+    tones0 = sim::tones;
+    tap(390, 414);  // wakes it; must not open Settings or click
+    bool ok = dim == 8 && off == 0 && sim::backlight_pct == g_settings.brightness && app_screen() == Screen::Home &&
+              sim::tones == tones0;
+    printf("idle backlight: dim=%d off=%d woke=%d screen=%s %s\n", dim, off, sim::backlight_pct, app_screen_name(),
+           ok ? "ok" : "FAILED");
+    if (!ok) bad++;
+  }
+
   // --- time zone rules ---
   struct { int zone; int y, m, d, hh, mm; int expect; } cases[] = {
       {0, 2026, 3, 29, 0, 59, 0},      {0, 2026, 3, 29, 1, 0, 3600},   // UK: BST starts 01:00 UTC
@@ -203,7 +249,6 @@ int main(int argc, char **argv) {
       {6, 2026, 11, 1, 5, 59, -14400}, {6, 2026, 11, 1, 6, 0, -18000}, // 1st Sun Nov 02:00 EDT
       {13, 2026, 1, 15, 0, 0, 39600},  {13, 2026, 6, 15, 0, 0, 36000}, // Sydney
   };
-  int bad = 0;
   for (auto &c : cases) {
     int64_t utc = (int64_t)days_from_civil(c.y, c.m, c.d) * 86400 + c.hh * 3600 + c.mm * 60;
     int got = tz_offset_s(c.zone, utc);

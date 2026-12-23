@@ -109,6 +109,7 @@ static void tab_alerts() {
   if (toggle_row(2, "Back LEDs", s.led_mode, "Speed", "Off")) { s.led_mode = !s.led_mode; settings_touch(); }
   snprintf(b, sizeof b, "%d%%", s.led_level);
   adjust(s.led_level, step_row(3, "LED brightness", b), 10, 10, 100);
+  if (toggle_row(4, "Tap sound", s.tap_sound)) { s.tap_sound = !s.tap_sound; settings_touch(); }
 }
 
 static void tab_goals() {
@@ -160,7 +161,7 @@ static void tab_clock(uint32_t now_ms) {
   snprintf(b, sizeof b, "%d %s", t.day, month_short(t.month));
   d = step_row(3, "Date", b);
   if (d) local_set(now + d * 86400);
-  int d2 = step_row(4, "Hour", (snprintf(b, sizeof b, "%02d", t.hour), b));
+  int d2 = step_row(4, "Hour", (snprintf(b, sizeof b, "%d %s", hour12(t.hour), ampm(t.hour)), b));
   if (d2) local_set(now + d2 * 3600);
   int d3 = step_row(5, "Minute", (snprintf(b, sizeof b, "%02d", t.minute), b));
   if (d3) local_set(now + d3 * 60 - t.second);
@@ -180,6 +181,14 @@ static void tab_display(uint32_t now) {
   if (s.dim_min) snprintf(b, sizeof b, "%d min", s.dim_min); else snprintf(b, sizeof b, "Never");
   int d = step_row(1, "Dim when idle", b);
   if (d && idx + d >= 0 && idx + d < 6) { s.dim_min = opts[idx + d]; settings_touch(); }
+
+  // Fully off only when no walk is in progress (see app.cpp)
+  static const uint8_t off_opts[] = {0, 5, 10, 15, 30, 60};
+  idx = 0;
+  for (int i = 0; i < 6; i++) if (off_opts[i] == s.off_min) idx = i;
+  if (s.off_min) snprintf(b, sizeof b, "%d min", s.off_min); else snprintf(b, sizeof b, "Never");
+  d = step_row(2, "Off when idle", b);
+  if (d && idx + d >= 0 && idx + d < 6) { s.off_min = off_opts[idx + d]; settings_touch(); }
 
   bool armed = clear_armed_at && now - clear_armed_at < 4000;
   Rect r{160, row_y(3), 300, 52};
@@ -236,7 +245,7 @@ static void tab_test() {
 
 void draw_settings(uint32_t now) {
   header("Settings", Screen::Home);
-  text(460, 48, F_I12M, C::MUTED, "v2.0 · Presto", RIGHT);
+  text(460, 48, F_I12M, C::MUTED, "v2.2 · Presto", RIGHT);
   static const char *const tabs[7] = {"Treadmill", "Speeds", "Alerts", "Goals", "Clock", "Display", "Test"};
   for (int i = 0; i < 7; i++) {
     Rect r{20, 78 + i * 56, 128, 50};

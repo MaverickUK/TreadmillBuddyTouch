@@ -5,6 +5,7 @@
 #include "app/app.h"
 #include "app/clock.h"
 #include "app/dates.h"
+#include "app/screens.h"
 #include "app/session.h"
 #include "app/store.h"
 
@@ -109,8 +110,8 @@ const char *netsync_status_line() {
     int64_t local = local_from_utc(st.synced_utc);
     DateTime t = split_time(local);
     int32_t today_d = (int32_t)(local_now() / 86400);
-    if (t.days == today_d) snprintf(line, sizeof line, "Synced today at %02d:%02d", t.hour, t.minute);
-    else snprintf(line, sizeof line, "Synced %d %s at %02d:%02d", t.day, month_short(t.month), t.hour, t.minute);
+    if (t.days == today_d) snprintf(line, sizeof line, "Synced today at %s", fmt_hm(t.hour, t.minute));
+    else snprintf(line, sizeof line, "Synced %d %s at %s", t.day, month_short(t.month), fmt_hm(t.hour, t.minute));
     return line;
   }
   return g_settings.wifi_sync ? "Not synced yet" : "Automatic sync is off";

@@ -147,6 +147,18 @@ void session_nudge(int delta) {
   }
 }
 
+void session_set_segment_speed(int i, int dk) {
+  Session &s = g_session;
+  if (s.state == SessionState::None || s.state == SessionState::Done) return;
+  if (i <= s.seg || i >= s.plan.count) return;
+  if (dk < g_settings.min_dk) dk = g_settings.min_dk;
+  if (dk > g_settings.max_dk) dk = g_settings.max_dk;
+  if (s.plan.speed[i] == dk) return;
+  s.plan.speed[i] = (uint8_t)dk;
+  s.plan.edited = 1;
+  s.tweaked = true;
+}
+
 void session_keep_speed() {
   Session &s = g_session;
   if (!s.countdown || s.countdown_next < 0) return;

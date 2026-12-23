@@ -14,6 +14,12 @@
 using namespace gfx;
 using ui::Rect;
 
+// A segment still to come, picked on the profile strip (or the NEXT card) so its
+// speed can be changed while walking; -1 means the −/+ buttons nudge the current
+// one. It lets go after a few seconds without a touch, or when the walk reaches it.
+static int walk_sel = -1;
+constexpr uint32_t SELECT_TIMEOUT_MS = 8000;
+
 static void stat(int x, const char *caps, const char *value, const char *unit) {
   ui::label_caps(x, 296, caps);
   int w = text(x, 330, F_G26, C::TEXT, value);
@@ -55,6 +61,7 @@ static void draw_countdown(uint32_t now) {
 
 static void draw_paused(uint32_t now) {
   Session &s = g_session;
+  walk_sel = -1;
   int pw = text_width(F_I14S, "PAUSED") + 44;
   rrect(20, 20, pw, 34, 17, C::WARN_BG);
   ui::icon::pause(38, 37, 14, C::WARN);
@@ -98,9 +105,13 @@ void draw_walk(uint32_t now) {
   const Programme &p = s.plan;
   const bool starting = s.state == SessionState::Starting;
   int seg = s.seg;
+  if (starting || walk_sel <= seg || walk_sel >= p.count || ui::idle_ms() > SELECT_TIMEOUT_MS) walk_sel = -1;
+  const int sel = walk_sel;
 
   text(20, 36, F_I14S, C::TEXT, p.name);
-  if (g_treadmill.adjusting() && !starting) {
+  if (sel >= 0) {
+    textf(460, 36, F_I14S, C::ACCENT, RIGHT, "Changing segment %d of %d", sel + 1, p.count);
+  } else if (g_treadmill.adjusting() && !starting) {
     textf(460, 36, F_I14M, C::ACCENT, RIGHT, "Adjusting to %s…", fmt_dk(g_treadmill.target()));
   } else {
     textf(460, 36, F_I14M, C::MUTED, RIGHT, "Segment %d of %d", seg + 1, p.count);
@@ -117,10 +128,24 @@ void draw_walk(uint32_t now) {
     int w = text(18, 160, F_G120, speed_color(dk), fmt_dk(dk));
     text(18 + w + 8, 160, F_I18M, C::MUTED, "km/h");
 
-    // Next change card
-    rrect(310, 62, 150, 112, 16, C::SURFACE);
+    // Next change card. Tap it to change the next segment's speed; while a segment
+    // is picked it shows that one instead, and a tap hands −/+ back to now.
+    Rect card{310, 62, 150, 112};
+    rrect(card.x, card.y, card.w, card.h, 16, C::SURFACE);
+    ui::press_overlay(card, 16);
+    if (ui::clicked(card)) walk_sel = sel >= 0 ? -1 : (seg + 1 < p.count ? seg + 1 : -1);
     int left = s.countdown_s();
-    if (seg + 1 < p.count) {
+    if (sel >= 0) {
+      rrect_stroke(card.x, card.y, card.w, card.h, 16, 2, C::ACCENT);
+      char caps[16];
+      snprintf(caps, sizeof caps, "SEGMENT %d", sel + 1);
+      ui::label_caps(324, 86, caps, C::ACCENT);
+      int sw = text(324, 118, F_G24, speed_color(p.speed[sel]), fmt_dk(p.speed[sel]));
+      text(324 + sw + 5, 118, F_I12M, C::MUTED, "km/h");
+      int w2 = text(324, 144, F_I14M, C::TEXT2, "starts in ");
+      text(324 + w2, 144, F_G16, C::TEXT, fmt_mmss(p.start_minute(sel) * 60 - (int)(s.elapsed_ms / 1000)));
+      text(324, 164, F_I12M, C::MUTED, "Tap here when done");
+    } else if (seg + 1 < p.count) {
       int nd = p.speed[seg + 1];
       ui::label_caps(324, 86, "NEXT");
       Color c = nd == g_treadmill.target() ? C::TEXT : speed_color(nd);
@@ -133,22 +158,30 @@ void draw_walk(uint32_t now) {
       ui::icon::check(334, 109, 20, C::GO);
       text(350, 118, F_G24, C::GO, "Done");
     }
-    int w2 = text(324, 144, F_I14M, C::TEXT2, "in ");
-    text(324 + w2, 144, F_G16, C::TEXT, fmt_mmss(left < 0 ? s.remaining_s() : left));
-    int seg_len = p.mins[seg] * 60;
-    float frac = seg_len ? 1.0f - (float)(left < 0 ? s.remaining_s() : left) / seg_len : 0;
-    if (frac < 0) frac = 0;
-    if (frac > 1) frac = 1;
-    rrect(324, 156, 122, 4, 2, C::SURFACE2);
-    if (frac > 0) rrect(324, 156, (int)(122 * frac) < 4 ? 4 : (int)(122 * frac), 4, 2, C::MUTED);
+    if (sel < 0) {
+      int w2 = text(324, 144, F_I14M, C::TEXT2, "in ");
+      text(324 + w2, 144, F_G16, C::TEXT, fmt_mmss(left < 0 ? s.remaining_s() : left));
+      int seg_len = p.mins[seg] * 60;
+      float frac = seg_len ? 1.0f - (float)(left < 0 ? s.remaining_s() : left) / seg_len : 0;
+      if (frac < 0) frac = 0;
+      if (frac > 1) frac = 1;
+      rrect(324, 156, 122, 4, 2, C::SURFACE2);
+      if (frac > 0) rrect(324, 156, (int)(122 * frac) < 4 ? 4 : (int)(122 * frac), 4, 2, C::MUTED);
+    }
   }
 
   // Profile strip with position marker
   ProfileStyle ps;
   ps.base_dk = 5; ps.top_dk = p.max_speed() > 40 ? p.max_speed() : 40;
   ps.gap = p.count > 24 ? 2 : 4; ps.radius = 4;
-  ps.past = seg; ps.highlight = seg; ps.future_faded = true;
+  ps.past = seg; ps.highlight = seg; ps.future_faded = true; ps.select = sel;
   draw_profile(p, 20, 266, 440, 72, ps);
+  // Tap a bar still to come to pick it; tap the current one to let go.
+  for (int i = seg; i < p.count && !starting; i++) {
+    int bx, bw;
+    profile_bar_span(p, 20, 440, ps.gap, i, bx, bw);
+    if (ui::clicked(Rect{bx - ps.gap / 2, 180, bw + ps.gap, 96})) walk_sel = i > seg ? i : -1;
+  }
   int total_s = p.total_minutes() * 60;
   float pos = total_s ? (float)(s.elapsed_ms / 1000) / total_s : 0;
   capsule(20 + 440 * pos, 188, 20 + 440 * pos, 270, 1.5f, C::WHITE);
@@ -157,8 +190,9 @@ void draw_walk(uint32_t now) {
   stat(169, "REMAINING", fmt_mmss(s.remaining_s()), nullptr);
   stat(318, "DISTANCE · EST", fmt_km(s.dist_m), "km");
 
-  // Controls
-  Color nudge_fg = starting ? C::DIM : C::TEXT;
+  // Controls: −/+ nudge the belt, or change the picked segment's plan
+  const bool can_step = !starting;
+  Color nudge_fg = can_step ? (sel >= 0 ? C::ACCENT : C::TEXT) : C::DIM;
   Rect dn{20, 352, 96, 108}, up{364, 352, 96, 108};
   rrect(dn.x, dn.y, dn.w, dn.h, 18, C::SURFACE);
   rrect(up.x, up.y, up.w, up.h, 18, C::SURFACE);
@@ -167,11 +201,18 @@ void draw_walk(uint32_t now) {
   const char *tap = fmt_dk(g_settings.tap_dk);
   text(68, 432, F_I12M, C::MUTED, tap, CENTER);
   text(412, 432, F_I12M, C::MUTED, tap, CENTER);
-  if (!starting) {
+  if (sel >= 0) {
+    rrect_stroke(dn.x, dn.y, dn.w, dn.h, 18, 2, C::ACCENT);
+    rrect_stroke(up.x, up.y, up.w, up.h, 18, 2, C::ACCENT);
+  }
+  if (can_step) {
     ui::press_overlay(dn, 18);
     ui::press_overlay(up, 18);
-    if (ui::repeat(dn)) session_nudge(-g_settings.tap_dk);
-    if (ui::repeat(up)) session_nudge(g_settings.tap_dk);
+    int d = 0;
+    if (ui::repeat(dn)) d = -g_settings.tap_dk;
+    if (ui::repeat(up)) d = g_settings.tap_dk;
+    if (d && sel >= 0) session_set_segment_speed(sel, p.speed[sel] + d);
+    else if (d) session_nudge(d);
   }
   if (ui::fill_button(Rect{126, 352, 228, 108}, 18, C::TEXT, C::BG, F_I20B, starting ? "Stop" : "Pause",
                       starting ? ui::icon::stop : ui::icon::pause)) {
@@ -181,13 +222,14 @@ void draw_walk(uint32_t now) {
 
 void draw_complete(uint32_t) {
   Session &s = g_session;
+  walk_sel = -1;
   const SessionRecord &r = s.result;
 
   circle(46, 46, 26, C::GO);
   ui::icon::check(46, 46, 28, C::GO_INK);
   text(86, 44, F_I26B, C::TEXT, "Session complete");
   DateTime a = split_time(r.start), b = split_time((int64_t)r.start + r.dur_s);
-  textf(86, 67, F_I14M, C::MUTED, LEFT, "%s · %02d:%02d – %02d:%02d · %s", s.plan.name, a.hour, a.minute, b.hour, b.minute,
+  textf(86, 67, F_I14M, C::MUTED, LEFT, "%s · %s – %s · %s", s.plan.name, fmt_hm(a.hour, a.minute), fmt_hm(b.hour, b.minute),
         s.logged ? "saved" : "not saved");
 
   struct Cell { const char *caps, *value, *unit; };

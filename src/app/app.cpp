@@ -20,7 +20,8 @@ Screen screen = Screen::Home;
 char toast_msg[64];
 uint32_t toast_until = 0;
 uint32_t last_frame = 0;
-bool dimmed = false;
+enum Backlight : uint8_t { BL_ON, BL_DIM, BL_OFF };
+Backlight bl_state = BL_ON;
 uint32_t done_at = 0;
 
 const char *const NAMES[] = {"clock", "home", "programmes", "editor", "segment", "walk", "complete", "stats", "settings", "wifi", "wifi_password"};
@@ -111,18 +112,23 @@ void update_leds(uint32_t now) {
   hal::leds(r, g, b);
 }
 
-void update_backlight(uint32_t now) {
+// Idle dimming, then the screen fully off. Never while the belt is moving; a
+// paused walk can dim but stays visible, so it isn't forgotten mid-session.
+void update_backlight() {
   const Settings &s = g_settings;
-  bool walking = g_session.state == SessionState::Running || g_session.state == SessionState::Starting;
-  bool idle = s.dim_min && !walking && ui::idle_ms() > s.dim_min * 60000u;
-  if (idle && !dimmed) {
-    dimmed = true;
-    hal::backlight(8);
-  } else if (!idle && dimmed) {
-    dimmed = false;
-    hal::backlight(s.brightness);
-    ui::consume();  // the waking touch shouldn't press anything
+  SessionState st = g_session.state;
+  bool walking = st == SessionState::Running || st == SessionState::Starting;
+  bool in_session = walking || st == SessionState::Paused;
+  uint32_t idle = ui::idle_ms();
+  Backlight want = BL_ON;
+  if (!walking) {
+    if (s.off_min && !in_session && idle > s.off_min * 60000u) want = BL_OFF;
+    else if (s.dim_min && idle > s.dim_min * 60000u) want = BL_DIM;
   }
+  if (want == bl_state) return;
+  if (want == BL_ON) ui::consume();  // the waking touch shouldn't press anything
+  bl_state = want;
+  hal::backlight(want == BL_OFF ? 0 : want == BL_DIM ? 8 : s.brightness);
 }
 
 }  // namespace
@@ -184,7 +190,7 @@ void app_frame(uint32_t now) {
   }
   settings_tick(now);
   hal::tone_update();
-  update_backlight(now);
+  update_backlight();
   update_leds(now);
 
   // Leave the summary after a few idle minutes
@@ -208,4 +214,6 @@ void app_frame(uint32_t now) {
     case Screen::WifiPassword: draw_wifi_password(now); break;
   }
   draw_toast(now);
+  // Audible feedback for a press on a control (read every frame so it clears)
+  if (ui::take_press_sound() && g_settings.tap_sound) hal::tone(2700, 12);
 }

@@ -9,6 +9,8 @@ namespace ui {
 
 namespace {
 bool down = false, was_down = false, released = false, consumed = false;
+bool press_noted = false;   // this touch has landed on a control
+bool press_sound = false;   // waiting for ui::take_press_sound()
 int cur_x = -1, cur_y = -1, start_x = -1, start_y = -1;
 uint32_t now = 0, down_since = 0, last_repeat = 0, last_touch = 0;
 }  // namespace
@@ -22,6 +24,7 @@ void input(bool d, int x, int y, uint32_t now_ms) {
       start_x = x; start_y = y;
       down_since = now_ms;
       last_repeat = 0;
+      press_noted = false;
     }
     cur_x = x; cur_y = y;
     last_touch = now_ms;
@@ -34,7 +37,19 @@ bool touching() { return down; }
 void consume() { consumed = true; }
 uint32_t idle_ms() { return now - last_touch; }
 
+bool take_press_sound() {
+  bool s = press_sound;
+  press_sound = false;
+  return s;
+}
+
 bool clicked(const Rect &r) {
+  // Every control asks clicked() each frame, so the first frame a finger is down
+  // on one is the moment to give audible feedback.
+  if (down && !consumed && !press_noted && r.contains(start_x, start_y)) {
+    press_noted = true;
+    press_sound = true;
+  }
   if (!released || consumed) return false;
   if (r.contains(start_x, start_y) && r.contains(cur_x, cur_y)) {
     consumed = true;  // one click per release
@@ -54,6 +69,7 @@ bool repeat(const Rect &r) {
   if (t < 450) return false;
   if (last_repeat == 0 || now - last_repeat >= 110) {
     last_repeat = now;
+    press_sound = true;
     return true;
   }
   return false;

@@ -1,5 +1,6 @@
 #include "app/store.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #include "hal.h"
@@ -85,6 +86,8 @@ bool is_erased(uint32_t offset, size_t len) {
 
 // A blob written by an older firmware has a smaller Settings (fields are only
 // ever appended): load what it has over the defaults. Its CRC follows its data.
+static_assert(offsetof(Settings, off_min) == SETTINGS_SIZE_2_1, "2.2 fields must follow the 2.1 layout");
+
 bool read_blob(uint32_t at, SettingsBlob &b) {
   hal::store_read(at, &b, 12);
   if (b.magic != SETTINGS_MAGIC || b.size < 64 || b.size > sizeof(Settings)) return false;
@@ -154,19 +157,29 @@ void store_init() {
 // One buffer for loading and saving: SRAM is tight.
 alignas(4) static uint8_t blob_buf[BLOB_BYTES];
 
+// Settings saved by an older firmware get this release's changed defaults.
+static void migrate(uint32_t loaded_size) {
+  if (loaded_size <= SETTINGS_SIZE_2_1) {
+    g_settings.goal_m = Settings().goal_m;  // 2.2: daily goal 3 km -> 8 km (about 5 miles)
+    settings_touch();
+  }
+}
+
 void settings_load() {
   SettingsBlob &blob = *(SettingsBlob *)blob_buf;
   bool va = read_blob(SETTINGS_A, blob);
-  uint32_t seq_a = blob.seq;
+  uint32_t seq_a = blob.seq, size_a = blob.size;
   if (va) g_settings = blob.s;
   bool vb = read_blob(SETTINGS_B, blob);
   if (va && (!vb || (int32_t)(seq_a - blob.seq) > 0)) {
     settings_seq = seq_a;
     settings_in_b = false;
+    migrate(size_a);
   } else if (vb) {
     g_settings = blob.s;
     settings_seq = blob.seq;
     settings_in_b = true;
+    migrate(blob.size);
   } else {
     g_settings = Settings();
     settings_seq = 0;
